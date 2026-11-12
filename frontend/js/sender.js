@@ -16,7 +16,9 @@ export async function renderSender(user, renderPage) {
           <span class="badge">.xlsx</span>
         </div>
         <form id="upload-form" class="inline">
-          <input id="excel-file" type="file" accept=".xlsx" required>
+          <input id="excel-file" class="file-input" type="file" accept=".xlsx" aria-label="Excel-fájl kiválasztása" required>
+          <label class="button secondary file-picker" for="excel-file">Fájl kiválasztása</label>
+          <span id="excel-file-name" class="muted">Nincs fájl kiválasztva</span>
           <button class="button">Excel feltöltése</button>
         </form>
         <div id="upload-message"></div>
@@ -46,6 +48,14 @@ export async function renderSender(user, renderPage) {
     </div>`);
   const list = document.querySelector("#uploads");
   const message = document.querySelector("#upload-message");
+  const fileInput = document.querySelector("#excel-file");
+  const fileName = document.querySelector("#excel-file-name");
+  fileInput.addEventListener("change", () => {
+    fileName.textContent = fileInput.files[0]?.name || "Nincs fájl kiválasztva";
+  });
+  document.querySelector("#upload-form").addEventListener("reset", () => {
+    fileName.textContent = "Nincs fájl kiválasztva";
+  });
   const refresh = async () => {
     list.innerHTML = '<p class="muted">Feltöltések betöltése…</p>';
     try {
@@ -95,7 +105,7 @@ export async function renderSender(user, renderPage) {
   document.querySelector("#upload-form").addEventListener("submit", async event => {
     event.preventDefault();
     const formElement = event.currentTarget;
-    const file = document.querySelector("#excel-file").files[0];
+    const file = fileInput.files[0];
     if (!file) return;
     const button = formElement.querySelector("button");
     button.disabled = true;

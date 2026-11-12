@@ -244,6 +244,28 @@ h3 {
   border-color: #8795a6;
 }
 
+.file-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+  border: 0;
+}
+
+.file-picker {
+  cursor: pointer;
+}
+
+.file-input:focus-visible + .file-picker {
+  outline: 3px solid #d9f391;
+  outline-offset: 2px;
+}
+
 .button.danger {
   background: #fff;
   border-color: #d7aaa6;
