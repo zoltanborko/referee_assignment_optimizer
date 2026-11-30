@@ -104,7 +104,7 @@ def calculate_travel_distance(match_location, *referee_ids, referee_index):
         ),
         key=lambda participant: (str(participant[0]), participant[1]),
     ))
-    return _cached_travel_distance(match_location, participants)
+    return 2 * _cached_travel_distance(match_location, participants)
 
 
 def get_assignment_units(match_list):

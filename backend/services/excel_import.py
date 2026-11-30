@@ -14,7 +14,7 @@ with DISTANCES_FILE.open("r", encoding="utf-8") as file:
 
 
 # ---------------------------------------------------------
-# Segédfüggvények
+# Helper functions
 # ---------------------------------------------------------
 
 def normalize_text(value):
@@ -114,14 +114,14 @@ def import_matches_from_excel(file):
     The workbook header is on Excel row 8 (pandas header index 7); source row
     numbers are retained so export can write officials back to the right rows.
     """
-    # Excel beolvasása
+    # Read the Excel workbook.
     df = pd.read_excel(
         file,
         header=7
     )
 
     # -----------------------------------------------------
-    # Szükséges oszlopok
+    # Required columns
     # -----------------------------------------------------
 
     required_columns = [
@@ -151,7 +151,7 @@ def import_matches_from_excel(file):
         )
 
     # -----------------------------------------------------
-    # Törölt mérkőzések kihagyása
+    # Skip deleted matches
     # -----------------------------------------------------
 
     df = df[
@@ -175,8 +175,8 @@ def import_matches_from_excel(file):
         )
     ]
 
-    # A Hajdú-Biharban szervezett meccsek mind bekerülnek. Más megyéből
-    # csak azokat vesszük fel, amelyek helyszíne szerepel a távolságmátrixban.
+    # Include all matches organized in Hajdú-Bihar. From other counties,
+    # include only matches whose locations appear in the distance matrix.
     county_is_hajdu_bihar = (
         df["Megye Név"].astype(str).str.strip().str.casefold() == "hajdú-bihar"
     )
@@ -202,7 +202,7 @@ def import_matches_from_excel(file):
     df = df.loc[accepted_matches].copy()
 
     # -----------------------------------------------------
-    # Csak a rendszer számára szükséges adatok
+    # Keep only the data required by the application.
     # -----------------------------------------------------
 
     matches_df = df[
@@ -218,8 +218,8 @@ def import_matches_from_excel(file):
         ]
     ].copy()
 
-    # Üres cím esetén a település Debrecen lesz, de jelezzük, mely
-    # Excel-sorokban érdemes a címet kézzel pótolni.
+    # Default missing addresses to Debrecen, but report which Excel rows
+    # may need their addresses completed manually.
     missing_address_rows = [
         int(index + 9)
         for index, value in matches_df["Cím"].items()
@@ -227,7 +227,7 @@ def import_matches_from_excel(file):
     ]
 
     # -----------------------------------------------------
-    # Hiányzó adatok
+    # Missing values
     # -----------------------------------------------------
 
     missing_values = []
@@ -243,7 +243,7 @@ def import_matches_from_excel(file):
                 and value.strip() == ""
             ):
 
-                # A cím hiánya egyelőre megengedett.
+                # A missing address is currently allowed.
                 if column == "Cím":
                     continue
 
@@ -281,7 +281,7 @@ def import_matches_from_excel(file):
     )
 
     # -----------------------------------------------------
-    # Dátum
+    # Date
     # -----------------------------------------------------
 
     matches_df["Dátum"] = pd.to_datetime(
@@ -289,7 +289,7 @@ def import_matches_from_excel(file):
     ).dt.strftime("%Y-%m-%d")
 
     # -----------------------------------------------------
-    # Idő
+    # Time
     # -----------------------------------------------------
 
     matches_df["Időpont"] = matches_df["Időpont"].apply(
@@ -300,13 +300,13 @@ def import_matches_from_excel(file):
     )
 
     # -----------------------------------------------------
-    # Település
+    # Settlement
     # -----------------------------------------------------
 
     matches_df["Helyszín"] = resolved_locations.loc[matches_df.index]
 
     # -----------------------------------------------------
-    # Szükséges játékvezetők
+    # Required referees
     # -----------------------------------------------------
 
     matches_df["required_referees"] = (
@@ -315,7 +315,7 @@ def import_matches_from_excel(file):
     )
 
     # -----------------------------------------------------
-    # Szükséges kategória
+    # Required cadre
     # -----------------------------------------------------
 
     matches_df["required_cadre"] = (
@@ -324,7 +324,7 @@ def import_matches_from_excel(file):
     )
 
     # -----------------------------------------------------
-    # JSON mezőnevek
+    # JSON field names
     # -----------------------------------------------------
 
     matches_df = matches_df.rename(
@@ -342,7 +342,7 @@ def import_matches_from_excel(file):
     )
 
     # -----------------------------------------------------
-    # Csak szükséges mezők
+    # Keep only required fields.
     # -----------------------------------------------------
 
     matches_df = matches_df[

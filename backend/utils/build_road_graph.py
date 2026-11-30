@@ -5,7 +5,7 @@ import networkx as nx
 ox.settings.requests_timeout = 180
 ox.settings.use_cache = True
 
-# Úthálózat letöltése Hajdú-Bihar vármegyére
+# Download the road network for Hajdú-Bihar County.
 G = ox.graph.graph_from_place(
     "Hajdú-Bihar vármegye, Magyarország",
     network_type="drive",
@@ -47,7 +47,7 @@ for place in extra_places:
 print(f"Csomópontok száma: {G.number_of_nodes()}")
 print(f"Élek száma: {G.number_of_edges()}")
 
-# A gráf mentése későbbi felhasználásra
+# Save the graph for later use.
 ox.io.save_graphml(
     G,
     filepath="backend/data/road_network.graphml",
