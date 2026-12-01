@@ -108,6 +108,7 @@ def normalize_referee(data):
         "residence": residence,
         "cadre": cadre,
         "has_car": has_car,
+        # Remove duplicates but keep the team's input order.
         "banned_teams": list(dict.fromkeys(
             team.strip() for team in banned_teams if team.strip()
         )),
@@ -143,6 +144,7 @@ def update_referee(referee_id, data):
             return None
 
         current = json.loads(row["profile_json"])
+        # Admin edits cannot change the referee ID or unavailable dates.
         referee = normalize_referee({
             **current,
             **{key: value for key, value in data.items() if key != "unavailable_dates"},
@@ -181,6 +183,7 @@ def update_own_referee(referee_id, data):
         updated = normalize_referee({**current, **data})
         old_dates = set(current.get("unavailable_dates") or [])
         new_dates = set(updated.get("unavailable_dates") or [])
+        # Apply the deadline only to dates added in this update.
         added_dates = new_dates - old_dates
         # Enforce the five-day notice rule in Budapest local time, not UTC.
         earliest_allowed_date = datetime.now(ZoneInfo("Europe/Budapest")).date() + timedelta(days=5)

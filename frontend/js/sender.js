@@ -273,6 +273,7 @@ async function toggleExclusions(button) {
   target.innerHTML = '<p class="muted">Elérhető játékvezetők betöltése…</p>';
   try {
     const { dates } = await api(`/uploads/${id}/referee-exclusions`);
+    // The panel may have been closed while the request was waiting.
     if (target.classList.contains("hidden")) return;
     target.innerHTML = dates.map(day => {
       const excluded = new Set((day.excluded_ids || []).map(String));
@@ -321,6 +322,7 @@ async function toggleExclusions(button) {
           });
           status.innerHTML = '<div class="notice">A dátum letiltásai elmentve.</div>';
         } catch (error) {
+          // Restore the checkbox if the save failed.
           checkbox.checked = !originalChecked;
           status.innerHTML = `<div class="notice error">${escapeHtml(error.message)}</div>`;
         } finally {

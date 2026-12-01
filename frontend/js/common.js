@@ -115,6 +115,7 @@ export function showPasswordModal(user, required, onDone = () => location.reload
       message.innerHTML = '<div class="notice error">A két új jelszó nem egyezik.</div>';
       mismatchVisible = true;
     } else if (mismatchVisible) {
+      // Clear only the mismatch message after the passwords match.
       message.replaceChildren();
       mismatchVisible = false;
     }

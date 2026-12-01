@@ -146,6 +146,7 @@ def initialize_database():
     if _initialized:
         return
     with _initialization_lock:
+        # Another thread may have initialized the database while this one waited.
         if _initialized:
             return
         connection = _connect()

@@ -35,12 +35,14 @@ def fill_assignment_workbook(source_file, matches):
         if not isinstance(row, int) or row < 9:
             raise ValueError("A mérkőzés eredeti Excel-sora nem található.")
 
+        # Clear old assignments so unused positions stay empty.
         for column in ASSIGNMENT_COLUMNS:
             worksheet.cell(row=row, column=column).value = None
 
         referee = match.get("referee")
         assistants = match.get("assistant") or []
         officials = [referee, *assistants[:2]]
+        # Each official gets the matching code and name columns.
         for person, code_column, name_column in zip(
             officials, (20, 24, 26), (21, 25, 27)
         ):

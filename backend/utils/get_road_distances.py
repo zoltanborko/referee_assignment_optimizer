@@ -125,6 +125,7 @@ distances = {}
 for source, source_node in settlement_nodes.items():
     distances[source] = {}
 
+    # One search gives the road distance to every reachable settlement.
     lengths = nx.single_source_dijkstra_path_length(
         G,
         source=source_node,

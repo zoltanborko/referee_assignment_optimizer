@@ -21,6 +21,7 @@ class IsolatedDatabaseTestCase(unittest.TestCase):
 
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory(prefix="referee-test-")
+        # Use a fresh database and reset the initialization cache.
         database.DATABASE_PATH = Path(self.temp_dir.name) / "test.sqlite3"
         database._initialized = False
         database.initialize_database()

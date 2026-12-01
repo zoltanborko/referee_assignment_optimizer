@@ -111,6 +111,7 @@ def set_user_active(user_id, active):
         if current is None:
             return None
         if not active and current["role"] == "admin" and current["active"]:
+            # Keep one active admin so admin access cannot be lost.
             active_admins = connection.execute(
                 "SELECT COUNT(*) FROM users WHERE role = 'admin' AND active = 1"
             ).fetchone()[0]

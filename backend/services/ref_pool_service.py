@@ -37,6 +37,7 @@ def set_ref_pool(referee_ids):
         if referee.get("active") is True and str(referee.get("id")) in requested_ids
     ]
     with connect() as connection:
+        # Replace the pool in one transaction.
         connection.execute("DELETE FROM ref_pool")
         connection.executemany(
             "INSERT INTO ref_pool(referee_id) VALUES (?)",

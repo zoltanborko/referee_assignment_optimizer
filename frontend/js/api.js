@@ -38,6 +38,7 @@ export async function api(path, options = {}) {
     error.payload = data;
     throw error;
   }
+  // Login starts a new session and returns its new token.
   if (path === "/auth/login" && data.csrf_token) csrfToken = data.csrf_token;
   return data;
 }
@@ -56,6 +57,7 @@ export async function getCsrfToken() {
   return csrfToken;
 }
 
+// Escape values before inserting them into HTML strings.
 export const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, char => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[char]);

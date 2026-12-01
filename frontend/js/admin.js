@@ -209,6 +209,7 @@ export async function renderAdmin(user, renderPage) {
   const loadUsers = async () => {
     try {
       const { users } = await api("/users");
+      // Hide referee accounts that no longer have a linked profile.
       const visibleUsers = users.filter(account => !(account.role === "referee" && account.referee_id == null));
       document.querySelector("#users-summary").textContent = `Fiókok és jelszó-visszaállítás (${visibleUsers.length})`;
       usersEl.innerHTML = visibleUsers.length

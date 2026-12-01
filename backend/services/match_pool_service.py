@@ -498,6 +498,7 @@ def create_match_pool(matchlist, created_by=None, source_filename=None, source_f
         if paired_match:
             match["paired_match_id"] = paired_match["id"]
 
+    # Keep each match's original position while grouping by date.
     match_positions = {id(match): position for position, match in enumerate(matchlist)}
     matches_by_date = {}
     for match in matchlist:
@@ -514,6 +515,7 @@ def create_match_pool(matchlist, created_by=None, source_filename=None, source_f
 
     try:
         with connect() as connection:
+            # Lock writes before checking dates to prevent upload conflicts.
             connection.execute("BEGIN IMMEDIATE")
             existing = connection.execute(
                 "SELECT match_date FROM upload_dates WHERE match_date IN ({})".format(

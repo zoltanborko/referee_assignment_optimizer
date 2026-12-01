@@ -57,6 +57,8 @@ def _cached_travel_distance(match_location, participants):
     """
     possible_distances = []
     for route_order in permutations(participants):
+        # Pickup order changes the route length; only permutations with a
+        # driver first are valid candidates.
         if not route_order[0][1]:
             continue
         locations = [participant[0] for participant in route_order] + [match_location]
@@ -104,6 +106,7 @@ def calculate_travel_distance(match_location, *referee_ids, referee_index):
         ),
         key=lambda participant: (str(participant[0]), participant[1]),
     ))
+    # Canonical ordering gives equivalent crews the same memoization key.
     return 2 * _cached_travel_distance(match_location, participants)
 
 
@@ -127,6 +130,7 @@ def get_assignment_units(match_list):
         if paired_match is not None and paired_match is not match:
             unit.append(paired_match)
 
+        # Mark both IDs to avoid emitting the paired match again as a new unit.
         seen_match_ids.update(member.get("id") for member in unit)
         units.append(unit)
 
@@ -267,6 +271,8 @@ def find_possible_crews(matches_in_unit, refpool, already_assigned, referee_inde
     # Randomize only tie order; candidates are later grouped by travel distance.
     random.shuffle(available)
     possible_crews = []
+    # combinations select crew membership; permutations test role order because
+    # the lead referee, unlike the assistants, must meet each match's cadre.
     for crew_members in combinations(available, required_count):
         if not any(referee.get("has_car") is True for referee in crew_members):
             continue
@@ -282,6 +288,7 @@ def find_possible_crews(matches_in_unit, refpool, already_assigned, referee_inde
         valid_crews = []
         for ordered_crew in permutations(crew_members):
             crew = {"referee": ordered_crew[0], "assistants": list(ordered_crew[1:])}
+            # The walrus operator keeps the looked-up rank for the comparison.
             if any(
                 (cadre_rank := REFEREE_CADRE_RANKS.get(
                     str(ordered_crew[referee_index].get("cadre", "")).casefold()
@@ -344,7 +351,8 @@ def _assign_matches_for_date(match_date, excluded_referee_ids=None):
         candidates_by_unit[index] = randomized_candidates
         unit_options.append((len(possible_crews), index))
 
-    # Try the units with the fewest candidates first to prune the search early.
+    # Minimum-remaining-values heuristic: resolve the most constrained units
+    # first, so conflicts are found earlier in the backtracking search.
     unit_order = [index for _, index in sorted(unit_options)]
     chosen_crews = {}
 
@@ -357,6 +365,8 @@ def _assign_matches_for_date(match_date, excluded_referee_ids=None):
 
         unit_index = unit_order[position]
         for crew in candidates_by_unit[unit_index]:
+            # Starred unpacking combines the lead and assistant IDs into one
+            # set, making overlap checks against reservations efficient.
             crew_ids = {
                 str(crew["referee"].get("id")),
                 *(str(referee.get("id")) for referee in crew["assistants"]),
@@ -366,6 +376,8 @@ def _assign_matches_for_date(match_date, excluded_referee_ids=None):
                 continue
 
             chosen_crews[unit_index] = crew
+            # Give each recursive branch its own reservation map. If it fails,
+            # the parent branch's choices remain untouched for backtracking.
             next_reserved = dict(reserved_by_date)
             for date in dates:
                 next_reserved[date] = reserved_by_date.get(date, set()) | crew_ids
@@ -381,11 +393,13 @@ def _assign_matches_for_date(match_date, excluded_referee_ids=None):
         and all(count for count, _ in unit_options)
         and search(0, {})
     )
-    search = None  # Break the recursive closure cycle before returning.
+    # The nested function refers to itself; clear that reference after search
+    # to break the recursive closure cycle.
+    search = None
 
     if not complete:
-        # If no full solution exists, keep the first non-conflicting crew for
-        # each unit in the same constrained-first order to produce a partial one.
+        # Greedy fallback: keep the first conflict-free crew for each unit in
+        # constrained-first order when no complete assignment was found.
         chosen_crews.clear()
         reserved_by_date = {}
         for unit_index in unit_order:

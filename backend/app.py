@@ -67,6 +67,7 @@ def require_csrf_token():
         return None
     expected = session.get("csrf_token")
     received = request.headers.get("X-CSRF-Token", "")
+    # Use a constant-time comparison for the token.
     if not expected or not hmac.compare_digest(expected, received):
         return jsonify({"error": "Hiányzó vagy érvénytelen CSRF-token."}), 400
     return None
@@ -481,6 +482,7 @@ def update_upload_exclusions(upload_id):
         for referee_id in referee_ids
     ):
         return jsonify({"error": "A letiltott játékvezető-azonosítók listája hibás."}), 400
+    # Remove duplicates but keep the submitted order.
     referee_ids = list(dict.fromkeys(str(referee_id).strip() for referee_id in referee_ids))
     if any(not referee_id for referee_id in referee_ids):
         return jsonify({"error": "A játékvezető-azonosító nem lehet üres."}), 400

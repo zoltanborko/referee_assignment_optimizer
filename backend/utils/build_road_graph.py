@@ -31,6 +31,7 @@ for place in extra_places:
                 network_type="drive",
             )
 
+            # Add the extra area to the county road network.
             G = nx.compose(G, G_extra)
             print(f"Sikeres: {place}")
             break
@@ -39,6 +40,7 @@ for place in extra_places:
             if attempt == 2:
                 raise
 
+            # Wait longer after each failed request.
             wait = 30 * (attempt + 1)
             print(f"Overpass-hiba: {e}")
             print(f"Újrapróbálkozás {wait} másodperc múlva...")

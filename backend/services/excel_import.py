@@ -164,6 +164,8 @@ def import_matches_from_excel(file):
         )
     ].copy()
 
+    # The boundaries exclude only U-6 through U-11; similar numbers inside
+    # longer age-group labels are not accidentally matched.
     df = df[
         ~df["Korosztály"]
         .astype(str)
@@ -268,7 +270,8 @@ def import_matches_from_excel(file):
     # ID
     # -----------------------------------------------------
 
-    # The row index remains the original worksheet row after filters above.
+    # Keep a compact internal ID while preserving each source worksheet row
+    # separately, so export can write assignments back to the original row.
     matches_df.insert(
         0,
         "id",
