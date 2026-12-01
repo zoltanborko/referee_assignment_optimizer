@@ -5,17 +5,13 @@ import networkx as nx
 ox.settings.requests_timeout = 180
 ox.settings.use_cache = True
 
-# Úthálózat letöltése Hajdú-Bihar vármegyére
+# Download the road network for Hajdú-Bihar County.
 G = ox.graph.graph_from_place(
     "Hajdú-Bihar vármegye, Magyarország",
     network_type="drive",
     simplify=True,
     retain_all=True,
 )
-
-import time
-import osmnx as ox
-import networkx as nx
 
 extra_places = [
     "Érmihályfalva, Bihor, Romania",
@@ -35,6 +31,7 @@ for place in extra_places:
                 network_type="drive",
             )
 
+            # Add the extra area to the county road network.
             G = nx.compose(G, G_extra)
             print(f"Sikeres: {place}")
             break
@@ -43,6 +40,7 @@ for place in extra_places:
             if attempt == 2:
                 raise
 
+            # Wait longer after each failed request.
             wait = 30 * (attempt + 1)
             print(f"Overpass-hiba: {e}")
             print(f"Újrapróbálkozás {wait} másodperc múlva...")
@@ -51,7 +49,7 @@ for place in extra_places:
 print(f"Csomópontok száma: {G.number_of_nodes()}")
 print(f"Élek száma: {G.number_of_edges()}")
 
-# A gráf mentése későbbi felhasználásra
+# Save the graph for later use.
 ox.io.save_graphml(
     G,
     filepath="backend/data/road_network.graphml",

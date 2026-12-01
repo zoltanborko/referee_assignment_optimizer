@@ -3,7 +3,7 @@ import os
 import osmnx as ox
 import networkx as nx
 
-# Korábban letöltött közúthálózat
+# Previously downloaded road network.
 G = ox.io.load_graphml(
     "backend/data/road_network.graphml"
 )
@@ -98,7 +98,7 @@ settlements = [
     "Zsáka"
 ]
 
-# Települések koordinátái és legközelebbi úthálózati csomópontjai
+# Settlement coordinates and their nearest road-network nodes.
 settlement_nodes = {}
 
 for settlement in settlements:
@@ -119,12 +119,13 @@ for settlement in settlements:
 
     settlement_nodes[settlement] = node
 
-# Településpárok legrövidebb közúti távolságai
+# Shortest road distances between settlement pairs.
 distances = {}
 
 for source, source_node in settlement_nodes.items():
     distances[source] = {}
 
+    # One search gives the road distance to every reachable settlement.
     lengths = nx.single_source_dijkstra_path_length(
         G,
         source=source_node,
@@ -133,7 +134,7 @@ for source, source_node in settlement_nodes.items():
 
     for target, target_node in settlement_nodes.items():
         if target_node in lengths:
-            # Méter helyett kilométer
+            # Convert meters to kilometers.
             distances[source][target] = round(
                 lengths[target_node] / 1000,
                 2,

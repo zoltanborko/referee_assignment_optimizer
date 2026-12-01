@@ -13,6 +13,7 @@ def _current_user():
         return None
     user = get_user(user_id)
     if user is None or not user["active"]:
+        # Remove sessions for deleted or disabled accounts.
         session.clear()
         return None
     return user
@@ -25,6 +26,7 @@ def login_required(allow_password_change=False):
             user = _current_user()
             if user is None:
                 return jsonify({"error": "Bejelentkezés szükséges."}), 401
+            # Only password-change routes may bypass this check.
             if (
                 user["must_change_password"]
                 and not allow_password_change

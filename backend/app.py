@@ -62,17 +62,19 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 
 @app.before_request
 def require_csrf_token():
+    """Require a session-bound token for every state-changing request."""
     if request.method not in {"POST", "PUT", "PATCH", "DELETE"}:
         return None
     expected = session.get("csrf_token")
     received = request.headers.get("X-CSRF-Token", "")
+    # Use a constant-time comparison for the token.
     if not expected or not hmac.compare_digest(expected, received):
         return jsonify({"error": "Hiányzó vagy érvénytelen CSRF-token."}), 400
     return None
 
 
 # ---------------------------------------------------------
-# Főoldal
+# Home page
 # ---------------------------------------------------------
 
 @app.route("/auth/csrf", methods=["GET"])
@@ -92,6 +94,7 @@ def auth_login():
     user = authenticate(payload.get("username"), payload.get("password"))
     if user is None:
         return jsonify({"error": "Hibás felhasználónév vagy jelszó."}), 401
+    # Replace any pre-login session data before creating the authenticated one.
     session.clear()
     session.permanent = True
     session["user_id"] = user["user_id"]
@@ -210,7 +213,7 @@ def frontend_assets(filename):
 
 
 # ---------------------------------------------------------
-# Játékvezetők
+# Referees
 # ---------------------------------------------------------
 
 @app.route("/referees", methods=["GET"])
@@ -272,7 +275,7 @@ def update_ref_pool():
 
 
 # ---------------------------------------------------------
-# Mérkőzések feltöltése
+# Match uploads
 # ---------------------------------------------------------
 
 @app.route("/me/referee", methods=["GET"])
@@ -345,6 +348,8 @@ def upload_matches():
         }), 400
 
     try:
+        # Keep the original bytes so a completed assignment can be exported
+        # into the exact workbook the sender uploaded.
         source_file = file.read()
         matches, warnings = import_matches_from_excel(BytesIO(source_file))
 
@@ -382,7 +387,7 @@ def upload_matches():
 
 
 # ---------------------------------------------------------
-# Mérkőzések lekérése
+# Retrieve matches
 # ---------------------------------------------------------
 
 @app.route("/uploads", methods=["GET"])
@@ -400,6 +405,7 @@ def get_uploads():
 @app.route("/uploads/<int:upload_id>", methods=["GET"])
 @roles_required("admin", "sender")
 def get_upload_detail(upload_id):
+    """Return an upload's matches; senders may inspect other senders' uploads."""
     upload = get_upload(upload_id)
     if upload is None:
         return jsonify({"error": "A feltöltés nem található."}), 404
@@ -410,6 +416,7 @@ def get_upload_detail(upload_id):
 @app.route("/uploads/<int:upload_id>/export", methods=["GET"])
 @roles_required("admin", "sender")
 def export_upload_assignment(upload_id):
+    """Export the current draft or published assignment into its source workbook."""
     owner_id = None if g.user["role"] == "admin" else g.user["user_id"]
     upload = get_upload(upload_id, owner_id)
     if upload is None:
@@ -475,6 +482,7 @@ def update_upload_exclusions(upload_id):
         for referee_id in referee_ids
     ):
         return jsonify({"error": "A letiltott játékvezető-azonosítók listája hibás."}), 400
+    # Remove duplicates but keep the submitted order.
     referee_ids = list(dict.fromkeys(str(referee_id).strip() for referee_id in referee_ids))
     if any(not referee_id for referee_id in referee_ids):
         return jsonify({"error": "A játékvezető-azonosító nem lehet üres."}), 400
@@ -490,6 +498,7 @@ def update_upload_exclusions(upload_id):
 @app.route("/uploads/<int:upload_id>/assign", methods=["POST"])
 @roles_required("admin", "sender")
 def run_upload_assignment(upload_id):
+    """Create a new draft; admins may target any upload, senders only their own."""
     from services.assigner_service import assign_upload
 
     owner_id = None if g.user["role"] == "admin" else g.user["user_id"]
@@ -502,6 +511,7 @@ def run_upload_assignment(upload_id):
 @app.route("/uploads/<int:upload_id>/finalize", methods=["POST"])
 @roles_required("admin", "sender")
 def finalize_upload_assignment(upload_id):
+    """Publish the owner's draft so the assigned referees can see it."""
     owner_id = None if g.user["role"] == "admin" else g.user["user_id"]
     upload, error = finalize_upload(upload_id, owner_id)
     if error == "not_found":
@@ -536,7 +546,7 @@ def get_matches():
 
 
 # ---------------------------------------------------------
-# Szerver indítása
+# Start the server
 # ---------------------------------------------------------
 
 if __name__ == "__main__":
